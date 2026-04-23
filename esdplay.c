@@ -25,6 +25,8 @@
 #define ESD_DEF_HOST "127.0.0.1"
 #define ESD_DEF_PORT 16001
 
+static char io_buf[1024];
+
 static int write_full(int fd, const char *buf, int len)
 {
 	int off = 0;
@@ -46,7 +48,6 @@ int main(int argc, char **argv)
 	int s;
 	struct sockaddr_in local;
 	struct sockaddr_in addr;
-	char buf[1024];
 	int n;
 
 	if (argc > 1 && strcmp(argv[1], "-")) {
@@ -102,8 +103,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	while ((n = read(in, buf, sizeof(buf))) > 0) {
-		if (write_full(s, buf, n) < 0) {
+	while ((n = read(in, io_buf, sizeof(io_buf))) > 0) {
+		if (write_full(s, io_buf, n) < 0) {
 			perror("esdplay: write");
 			close(s);
 			if (in != 0)

@@ -23,8 +23,10 @@
 
 #define ESD_DEF_PORT 16001
 #define ESD_DEF_RATE 8000
+#define ESD_IO_CHUNK 4096
 
 static int dsp_fd = -1;
+static char io_buf[ESD_IO_CHUNK];
 
 static int write_full(int fd, const char *buf, int len)
 {
@@ -54,16 +56,22 @@ static int dsp_configure(int rate)
 	fmt = AFMT_U8;
 	if (ioctl(dsp_fd, SNDCTL_DSP_SETFMT, &fmt) < 0) {
 		perror("esd: SNDCTL_DSP_SETFMT");
+		close(dsp_fd);
+		dsp_fd = -1;
 		return -1;
 	}
 	ch = 1;
 	if (ioctl(dsp_fd, SNDCTL_DSP_CHANNELS, &ch) < 0) {
 		perror("esd: SNDCTL_DSP_CHANNELS");
+		close(dsp_fd);
+		dsp_fd = -1;
 		return -1;
 	}
 	r = (oss_int32_t)rate;
 	if (ioctl(dsp_fd, SNDCTL_DSP_SPEED, &r) < 0) {
 		perror("esd: SNDCTL_DSP_SPEED");
+		close(dsp_fd);
+		dsp_fd = -1;
 		return -1;
 	}
 	printf("esd: dsp configured U8 mono %ld Hz\n", (long)r);
@@ -132,7 +140,6 @@ int main(int argc, char **argv)
 	printf("esd: listening on tcp/%d\n", port);
 	for (;;) {
 		int c = accept(s, (struct sockaddr *)0, (unsigned *)0);
-		char buf[1024];
 		int n;
 
 		if (c < 0) {
@@ -140,8 +147,8 @@ int main(int argc, char **argv)
 			continue;
 		}
 		printf("esd: client connected\n");
-		while ((n = read(c, buf, sizeof(buf))) > 0) {
-			if (write_full(dsp_fd, buf, n) < 0) {
+		while ((n = read(c, io_buf, sizeof(io_buf))) > 0) {
+			if (write_full(dsp_fd, io_buf, n) < 0) {
 				perror("esd: dsp write");
 				break;
 			}
