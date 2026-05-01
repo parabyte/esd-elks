@@ -1,5 +1,9 @@
 # esd-elks
 
+this is intended for high end 286 machines.
+
+There simply is not enough bandwidth or cpu cycles for this on a xt class machine, i have tried!
+
 `esd-elks` is a standalone ELKS package providing a minimal Enlightened Sound
 Daemon subset:
 
